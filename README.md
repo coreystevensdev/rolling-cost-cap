@@ -4,7 +4,7 @@
 [![PyPI](https://img.shields.io/pypi/v/rolling-cost-cap)](https://pypi.org/project/rolling-cost-cap/)
 ![35 tests](https://img.shields.io/badge/tests-35-brightgreen)
 
-A runaway-cost circuit breaker for LLM and metered API calls. Judges every observed cost against three independent layers: a rolling-median anomaly cap, an absolute per-call ceiling, and a cumulative monthly budget. Zero dependencies, thread-safe, fully typed, 35 tests.
+A runaway-cost circuit breaker for LLM and metered API calls. Judges every observed cost against three independent layers: a rolling-median anomaly cap, an absolute per-call ceiling, and a cumulative monthly budget. Zero dependencies, thread-safe, fully typed, 35 tests at 100% statement coverage, which CI enforces as a hard floor rather than a target: a library this small with one job has no line that a test cannot reach, so a new uncovered line has either missed a test or wants a `# pragma: no cover` explaining itself.
 
 ```bash
 pip install rolling-cost-cap
