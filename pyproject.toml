@@ -57,5 +57,11 @@ source = ["src/rolling_cost_cap"]
 #
 # fail_under lives here rather than as a CI flag so a local pytest --cov
 # enforces the same number.
+# precision 2 is load-bearing, not cosmetic. coverage.py compares fail_under
+# against the total rounded to `precision` places, so at the default 0 a floor
+# of N only fires below N minus 0.5. Two places makes the comparison mean what
+# the number says. It does not change the outcome at 108 statements, where one
+# uncovered line is already 0.93%, but it will once this grows.
+precision = 2
 fail_under = 100
 show_missing = true
