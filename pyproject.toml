@@ -47,9 +47,17 @@ packages = ["src/rolling_cost_cap"]
 testpaths = ["tests"]
 
 [tool.coverage.run]
+# Branch coverage is off by default in coverage.py, so fail_under was gating
+# statements alone and partial conditionals counted as fully covered.
+branch = true
 source = ["src/rolling_cost_cap"]
 
 [tool.coverage.report]
+# 100 with branch = true, and deliberately not a point under. 26 branches, zero
+# partial, so every conditional is taken both ways by a test. Enabling branch
+# coverage did not move this number at all, which is the strongest thing the
+# figure says.
+#
 # 100, and deliberately not a point under. This is a published library with no
 # runtime dependencies and one job, so every line is reachable from a test and
 # any new line that is not has either missed a test or wants a
