@@ -23,4 +23,6 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e '.[dev]'
-      - run: pytest
+      # --cov so fail_under in [tool.coverage.report] is enforced. It is 100 here,
+      # which a zero-dependency library with one job can actually hold.
+      - run: pytest --cov
