@@ -63,7 +63,7 @@ source = ["src/rolling_cost_cap"]
 # 100, and deliberately not a point under. This is a published library with no
 # runtime dependencies and one job, so every line is reachable from a test and
 # any new line that is not has either missed a test or wants a
-# `# pragma: no cover` saying why. Measured 2026-12-05: 100% of 58 tests.
+# `# pragma: no cover` saying why. Measured 2026-12-05: 100% of 57 tests.
 #
 # fail_under lives here rather than as a CI flag so a local pytest --cov
 # enforces the same number.

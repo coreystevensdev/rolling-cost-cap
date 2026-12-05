@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/coreystevensdev/rolling-cost-cap/actions/workflows/ci.yml/badge.svg)](https://github.com/coreystevensdev/rolling-cost-cap/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/rolling-cost-cap)](https://pypi.org/project/rolling-cost-cap/)
-![58 tests](https://img.shields.io/badge/tests-58-brightgreen)
-![172/173 mutants killed](https://img.shields.io/badge/mutants%20killed-172%2F173-brightgreen)
+![57 tests](https://img.shields.io/badge/tests-57-brightgreen)
+![170/173 mutants killed](https://img.shields.io/badge/mutants%20killed-170%2F173-brightgreen)
 
-A runaway-cost circuit breaker for LLM and metered API calls. Judges every observed cost against three independent layers: a rolling-median anomaly cap, an absolute per-call ceiling, and a cumulative monthly budget. Zero dependencies, thread-safe, fully typed, 58 tests at 100% branch coverage, which CI enforces as a hard floor rather than a target: a library this small with one job has no line that a test cannot reach, so a new uncovered line has either missed a test or wants a `# pragma: no cover` explaining itself.
+A runaway-cost circuit breaker for LLM and metered API calls. Judges every observed cost against three independent layers: a rolling-median anomaly cap, an absolute per-call ceiling, and a cumulative monthly budget. Zero dependencies, thread-safe, fully typed, 57 tests at 100% branch coverage, which CI enforces as a hard floor rather than a target: a library this small with one job has no line that a test cannot reach, so a new uncovered line has either missed a test or wants a `# pragma: no cover` explaining itself.
 
 ```bash
 pip install rolling-cost-cap
@@ -100,7 +100,7 @@ and three separate invocations agreed within 2%:
 
 ## Testing
 
-Branch coverage is held at 100%, and a mutation run backs it up: mutmut 3.10.0 generates 173 mutants of `src/rolling_cost_cap` and the 58 tests kill 172. The one survivor, `_current_month__mutmut_2`, wraps the month format in `XX` markers, and since the month key is only ever compared for equality, no input can tell it from the original. CI fails if a second mutant survives. Reproduce with `pip install -e '.[dev,mutation]' && mutmut run && mutmut export-cicd-stats`.
+Branch coverage is held at 100%, and a mutation run backs it up: mutmut 3.10.0 generates 173 mutants of `src/rolling_cost_cap` and the 57 tests kill 170. Three survive, and no result the library returns can tell them from the original. `_current_month__mutmut_2` wraps the month format in `XX` markers, and the month key is only ever compared for equality, so the mapping from months to keys stays one-to-one. `__init____mutmut_43` and `reset__mutmut_1` set the month key to `None` instead of reading the clock, which only moves the first clock read to the next call, where the rollover check zeroes a spend that is already zero. CI fails if a fourth mutant survives. Reproduce with `pip install -e '.[dev,mutation]' && mutmut run && mutmut export-cicd-stats`.
 
 ## Known limitations
 

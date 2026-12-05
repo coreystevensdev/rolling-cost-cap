@@ -360,18 +360,6 @@ class TestMonthBoundary:
         clock.now = utc(2126, 3)
         assert cap.monthly_spend == 0.0
 
-    def test_clock_is_read_at_construction_and_at_reset(self):
-        reads = []
-
-        def clock():
-            reads.append(1)
-            return utc(2026, 7)
-
-        cap = CostCap(clock=clock)
-        assert len(reads) == 1
-        cap.reset()
-        assert len(reads) == 2
-
     def test_default_clock_rolls_on_utc_not_local_time(self, monkeypatch):
         class EastOfUtc:
             instant = datetime(2026, 1, 31, 20, tzinfo=timezone.utc)

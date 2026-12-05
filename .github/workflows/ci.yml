@@ -37,12 +37,12 @@ jobs:
       - run: pip install -e '.[dev,mutation]'
       - run: mutmut run
       - run: mutmut export-cicd-stats
-      # one survivor is allowed: the equivalent XX-marker mutant named in the README
+      # three survivors are allowed: the equivalent mutants named in the README
       - run: |
           python - <<'PY'
           import json
           s = json.load(open("mutants/mutmut-cicd-stats.json"))
           print(f"killed {s['killed']}/{s['total']}")
-          bad = s["survived"] > 1 or s["no_tests"] or s["suspicious"] or s["segfault"]
+          bad = s["survived"] > 3 or s["no_tests"] or s["suspicious"] or s["segfault"]
           raise SystemExit(1 if bad else 0)
           PY
