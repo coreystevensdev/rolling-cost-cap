@@ -26,3 +26,23 @@ jobs:
       # --cov so fail_under in [tool.coverage.report] is enforced. It is 100 here,
       # which a zero-dependency library with one job can actually hold.
       - run: pytest --cov
+
+  mutation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install -e '.[dev,mutation]'
+      - run: mutmut run
+      - run: mutmut export-cicd-stats
+      # three survivors are allowed: the equivalent mutants named in the README
+      - run: |
+          python - <<'PY'
+          import json
+          s = json.load(open("mutants/mutmut-cicd-stats.json"))
+          print(f"killed {s['killed']}/{s['total']}")
+          bad = s["survived"] > 3 or s["no_tests"] or s["suspicious"] or s["segfault"]
+          raise SystemExit(1 if bad else 0)
+          PY
