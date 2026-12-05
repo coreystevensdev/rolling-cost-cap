@@ -1,10 +1,11 @@
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
 
-from rolling_cost_cap import CostCap
+import rolling_cost_cap
+from rolling_cost_cap import CostCap, Decision
 
 
 def utc(year, month, day=1):
@@ -242,3 +243,136 @@ class TestThreadSafety:
         for t in pool:
             t.join()
         assert cap.monthly_spend == pytest.approx(per_thread * threads * 0.01)
+
+
+class TestConstructorBoundaries:
+    @pytest.mark.parametrize(
+        ("kwargs", "message"),
+        [
+            ({"multiplier": 0.9}, "multiplier must be >= 1.0"),
+            ({"window": 0}, "window must be >= 1"),
+            ({"window": 10, "min_samples": 11}, "min_samples must be between 1 and window"),
+            ({"absolute_ceiling": 0}, "absolute_ceiling must be positive"),
+            ({"monthly_budget": 0}, "monthly_budget must be positive"),
+        ],
+    )
+    def test_rejection_names_the_rule(self, kwargs, message):
+        with pytest.raises(ValueError) as raised:
+            CostCap(**kwargs)
+        assert str(raised.value) == message
+
+    def test_multiplier_of_one_is_accepted(self):
+        CostCap(multiplier=1.0)
+        CostCap(multiplier=1.5)
+
+    def test_window_of_one_is_accepted(self):
+        CostCap(window=1, min_samples=1)
+
+
+class TestDefaults:
+    def test_default_multiplier_is_three(self):
+        cap = CostCap()
+        for _ in range(5):
+            cap.record(1.0)
+        assert cap.check(3.0).allowed
+        assert cap.check(3.5).trip == "rolling-median"
+
+    def test_default_min_samples_is_five(self):
+        cap = CostCap()
+        for _ in range(4):
+            cap.record(1.0)
+        assert cap.check(100.0).allowed
+        cap.record(1.0)
+        assert cap.check(100.0).trip == "rolling-median"
+
+    def test_default_window_holds_fifty(self):
+        cap = CostCap()
+        for _ in range(26):
+            cap.record(10.0)
+        for _ in range(25):
+            cap.record(1.0)
+        assert cap.median == 5.5
+
+
+class TestCostErrorMessages:
+    def test_wrong_type_names_the_type(self):
+        with pytest.raises(TypeError) as raised:
+            CostCap().check("0.5")
+        assert str(raised.value) == "cost must be a number, got str"
+
+    def test_negative_cost_echoes_the_value(self):
+        with pytest.raises(ValueError) as raised:
+            CostCap().check(-1)
+        assert str(raised.value) == "cost must be a non-negative finite number, got -1"
+
+
+class TestDecisionFields:
+    def test_absolute_ceiling_decision_carries_every_field(self):
+        cap = CostCap(absolute_ceiling=1.0)
+        cap.record(0.25)
+        assert cap.check(2.0) == Decision(False, "absolute-ceiling", 2.0, 1.0, 0.25, 0.25)
+
+    def test_monthly_budget_decision_carries_every_field(self):
+        cap = CostCap(monthly_budget=1.0)
+        cap.record(0.5)
+        assert cap.check(0.75) == Decision(False, "monthly-budget", 0.75, 1.0, 0.5, 0.5)
+
+    def test_cost_landing_exactly_on_budget_is_allowed(self):
+        cap = CostCap(monthly_budget=1.0)
+        cap.record(0.5)
+        assert cap.check(0.5).allowed
+
+    def test_rolling_median_trip_carries_every_field(self):
+        cap = CostCap(multiplier=2.0, min_samples=1)
+        cap.record(1.0)
+        assert cap.check(4.0) == Decision(False, "rolling-median", 4.0, 2.0, 1.0, 1.0)
+
+    def test_allowed_decision_inside_the_cap_carries_every_field(self):
+        cap = CostCap(multiplier=2.0, min_samples=1)
+        cap.record(1.0)
+        assert cap.check(1.5) == Decision(True, None, 1.5, 2.0, 1.0, 1.0)
+
+    def test_cost_landing_exactly_on_median_cap_is_allowed(self):
+        cap = CostCap(multiplier=2.0, min_samples=1)
+        cap.record(1.0)
+        assert cap.check(2.0).allowed
+
+    def test_allowed_decision_during_warmup_carries_every_field(self):
+        cap = CostCap()
+        cap.record(0.5)
+        assert cap.check(0.75) == Decision(True, None, 0.75, None, 0.5, 0.5)
+
+
+class TestMonthBoundary:
+    def test_spend_accumulates_within_the_new_month(self):
+        clock = FakeClock(utc(2026, 7))
+        cap = CostCap(clock=clock)
+        cap.record(0.4)
+        clock.now = utc(2026, 8)
+        cap.record(0.4)
+        cap.record(0.4)
+        assert cap.monthly_spend == pytest.approx(0.8)
+
+    def test_same_month_a_century_later_rolls(self):
+        clock = FakeClock(utc(2026, 3))
+        cap = CostCap(clock=clock)
+        cap.record(1.0)
+        clock.now = utc(2126, 3)
+        assert cap.monthly_spend == 0.0
+
+    def test_default_clock_rolls_on_utc_not_local_time(self, monkeypatch):
+        class EastOfUtc:
+            instant = datetime(2026, 1, 31, 20, tzinfo=timezone.utc)
+
+            @classmethod
+            def now(cls, tz=None):
+                if tz is None:
+                    return (cls.instant + timedelta(hours=14)).replace(tzinfo=None)
+                return cls.instant.astimezone(tz)
+
+        monkeypatch.setattr(rolling_cost_cap, "datetime", EastOfUtc)
+        cap = CostCap()
+        cap.record(1.0)
+        # local time (UTC+14) is already February at construction, so only a UTC key rolls
+        EastOfUtc.instant = datetime(2026, 2, 1, 0, 30, tzinfo=timezone.utc)
+        assert cap.monthly_spend == 0.0

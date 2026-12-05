@@ -34,3 +34,4 @@ AGENTS.md
 
 # pytest-cov writes this on every --cov run
 .coverage
+mutants/
