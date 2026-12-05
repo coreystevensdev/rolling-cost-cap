@@ -2,9 +2,10 @@
 
 [![CI](https://github.com/coreystevensdev/rolling-cost-cap/actions/workflows/ci.yml/badge.svg)](https://github.com/coreystevensdev/rolling-cost-cap/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/rolling-cost-cap)](https://pypi.org/project/rolling-cost-cap/)
-![35 tests](https://img.shields.io/badge/tests-35-brightgreen)
+![58 tests](https://img.shields.io/badge/tests-58-brightgreen)
+![172/173 mutants killed](https://img.shields.io/badge/mutants%20killed-172%2F173-brightgreen)
 
-A runaway-cost circuit breaker for LLM and metered API calls. Judges every observed cost against three independent layers: a rolling-median anomaly cap, an absolute per-call ceiling, and a cumulative monthly budget. Zero dependencies, thread-safe, fully typed, 35 tests at 100% statement coverage, which CI enforces as a hard floor rather than a target: a library this small with one job has no line that a test cannot reach, so a new uncovered line has either missed a test or wants a `# pragma: no cover` explaining itself.
+A runaway-cost circuit breaker for LLM and metered API calls. Judges every observed cost against three independent layers: a rolling-median anomaly cap, an absolute per-call ceiling, and a cumulative monthly budget. Zero dependencies, thread-safe, fully typed, 58 tests at 100% branch coverage, which CI enforces as a hard floor rather than a target: a library this small with one job has no line that a test cannot reach, so a new uncovered line has either missed a test or wants a `# pragma: no cover` explaining itself.
 
 ```bash
 pip install rolling-cost-cap
@@ -96,6 +97,10 @@ and three separate invocations agreed within 2%:
 | 200 | 77,500 ops/sec | 12.9 us |
 | 1,000 | 15,300 ops/sec | 65.3 us |
 
+
+## Testing
+
+Branch coverage is held at 100%, and a mutation run backs it up: mutmut 3.10.0 generates 173 mutants of `src/rolling_cost_cap` and the 58 tests kill 172. The one survivor, `_current_month__mutmut_2`, wraps the month format in `XX` markers, and since the month key is only ever compared for equality, no input can tell it from the original. CI fails if a second mutant survives. Reproduce with `pip install -e '.[dev,mutation]' && mutmut run && mutmut export-cicd-stats`.
 
 ## Known limitations
 
