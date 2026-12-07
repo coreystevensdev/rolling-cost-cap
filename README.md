@@ -11,6 +11,15 @@ A runaway-cost circuit breaker for LLM and metered API calls. Judges every obser
 pip install rolling-cost-cap
 ```
 
+## Engineering at a glance
+
+- Three cost checks: rolling median, per-call ceiling and monthly budget.
+- Bounded deque, lock-protected state, immutable typed decisions and injectable clock; no runtime dependencies.
+- Reported 100% branch coverage and 170/173 mutants killed; see testing below.
+- In-process detection, not a distributed spending guarantee. Pre-call checks do not reserve funds.
+
+[Usage](#usage) · [Testing](#testing) · [Known limitations](#known-limitations)
+
 ## Problem
 
 A single malformed request can make an LLM call cost 50x the usual amount: a prompt that triggers maximum-length output, a retry loop that compounds, a model misconfiguration that routes traffic to a tier 5x more expensive. Provider billing alerts fire hours later, and a fixed per-call dollar limit is either too loose to catch anomalies or too tight for legitimate heavy calls.
