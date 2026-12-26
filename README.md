@@ -76,7 +76,7 @@ Reported single-thread `evaluate` benchmark on Apple M1 / CPython 3.14.2 (best o
 
 ## Testing
 
-The [December 11, 2026 CI run](https://github.com/coreystevensdev/rolling-cost-cap/actions/runs/48768928881) passed 57 tests per Python version (3.10–3.14), covering all 108 statements and 26 branches. Mutation testing (mutmut 3.10.0) killed 170 of 173 mutants. CI requires 100% coverage with branch measurement enabled and allows at most three survivors.
+The [December 11, 2026 CI run](https://github.com/coreystevensdev/rolling-cost-cap/actions/runs/48768928881) passed 57 tests per Python version (3.10 to 3.14), covering all 108 statements and 26 branches. Mutation testing (mutmut 3.10.0) killed 170 of 173 mutants. CI requires 100% coverage with branch measurement enabled and allows at most three survivors.
 
 ```bash
 pip install -e '.[dev,mutation]'
